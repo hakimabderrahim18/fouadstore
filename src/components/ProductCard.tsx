@@ -75,6 +75,13 @@ export default function ProductCard({ product }: ProductCardProps) {
             <Eye className="w-4 h-4" />
           </div>
         </div>
+
+        {/* Multi-image count badge */}
+        {product.images && product.images.length > 1 && (
+          <div className="absolute bottom-2.5 right-2.5 bg-slate-900/75 text-white text-[10px] font-bold px-2 py-0.5 rounded-full backdrop-blur-xs pointer-events-none">
+            +{product.images.length} photos
+          </div>
+        )}
       </Link>
 
       {/* Card Body */}

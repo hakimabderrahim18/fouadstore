@@ -11,6 +11,7 @@ import {
   Store,
   LogOut,
   Loader2,
+  Truck,
 } from "lucide-react";
 
 export default function AdminSidebar({ children }: { children: React.ReactNode }) {
@@ -92,6 +93,18 @@ export default function AdminSidebar({ children }: { children: React.ReactNode }
             >
               <Package className="w-4 h-4" />
               <span>Gestion des Produits</span>
+            </Link>
+
+            <Link
+              href="/admin/commandes"
+              className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+                isActive("/admin/commandes")
+                  ? "bg-blue-600 text-white shadow-md shadow-blue-600/20"
+                  : "text-slate-300 hover:text-white hover:bg-slate-800/80"
+              }`}
+            >
+              <Truck className="w-4 h-4" />
+              <span>Commandes &amp; NOEST</span>
             </Link>
           </nav>
         </div>

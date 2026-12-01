@@ -66,6 +66,14 @@ export interface OrderItem {
   itemTotal: number;
 }
 
+export interface OrderNoestInfo {
+  tracking?: string;
+  status?: string;
+  validated?: boolean;
+  lastSyncAt?: string;
+  error?: string;
+}
+
 export interface Order {
   _id?: string;
   orderNumber: string;
@@ -76,6 +84,7 @@ export interface Order {
   shippingFee: number;
   total: number;
   status: "en attente" | "confirmée" | "expédiée" | "livrée" | "annulée";
+  noest?: OrderNoestInfo;
   createdAt?: string;
   updatedAt?: string;
 }

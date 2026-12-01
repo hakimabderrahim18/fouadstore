@@ -2,9 +2,50 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import { OrderModel } from "@/models/Order";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { getNoestCredentials, sendOrderToNoest } from "@/lib/noest";
 import { Order } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+
+export async function GET(request: NextRequest) {
+  try {
+    await connectToDatabase();
+    const { searchParams } = new URL(request.url);
+    const status = searchParams.get("status")?.trim() || "";
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const filter: any = {};
+    if (status && status !== "toutes") {
+      filter.status = status;
+    }
+
+    const orders = await OrderModel.find(filter)
+      .sort({ createdAt: -1 })
+      .limit(200)
+      .lean();
+
+    const formatted = orders.map((o) => ({
+      ...o,
+      _id: o._id.toString(),
+      noest: o.noest
+        ? {
+            ...o.noest,
+            lastSyncAt: o.noest.lastSyncAt ? new Date(o.noest.lastSyncAt).toISOString() : undefined,
+          }
+        : undefined,
+      createdAt: o.createdAt ? new Date(o.createdAt).toISOString() : undefined,
+      updatedAt: o.updatedAt ? new Date(o.updatedAt).toISOString() : undefined,
+    }));
+
+    return NextResponse.json({ success: true, orders: formatted });
+  } catch (error) {
+    console.error("Error fetching orders:", error);
+    return NextResponse.json(
+      { success: false, error: "Erreur lors de la récupération des commandes." },
+      { status: 500 }
+    );
+  }
+}
 
 function generateOrderNumber(): string {
   const date = new Date();
@@ -89,6 +130,36 @@ export async function POST(request: NextRequest) {
       createdAt: newOrder.createdAt.toISOString(),
       updatedAt: newOrder.updatedAt.toISOString(),
     };
+
+    // Optional automatic push to NOEST Express if configured & enabled
+    try {
+      const noestCreds = await getNoestCredentials();
+      if (noestCreds.autoSend && noestCreds.apiToken && noestCreds.guid) {
+        const noestRes = await sendOrderToNoest(plainOrder, noestCreds);
+        if (noestRes.success && noestRes.tracking) {
+          newOrder.noest = {
+            tracking: noestRes.tracking,
+            validated: noestRes.validated,
+            status: noestRes.status,
+            lastSyncAt: new Date(),
+          };
+          newOrder.status = "expédiée";
+          await newOrder.save();
+          plainOrder.noest = {
+            tracking: noestRes.tracking,
+            validated: noestRes.validated,
+            status: noestRes.status,
+            lastSyncAt: new Date().toISOString(),
+          };
+          plainOrder.status = "expédiée";
+        } else if (noestRes.error) {
+          newOrder.noest = { error: noestRes.error, lastSyncAt: new Date() };
+          await newOrder.save();
+        }
+      }
+    } catch (noestErr) {
+      console.error("Non-blocking NOEST auto-send error:", noestErr);
+    }
 
     const whatsappUrl = buildWhatsAppUrl(plainOrder, lang === "ar" ? "ar" : "fr");
 

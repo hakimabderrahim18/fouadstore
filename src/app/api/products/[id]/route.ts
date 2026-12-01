@@ -103,9 +103,7 @@ export async function PUT(
       const cleanImgs = body.images
         .map((img: unknown) => (typeof img === "string" ? img.trim() : ""))
         .filter((img: string) => img.length > 0);
-      if (cleanImgs.length > 0) {
-        updateData.images = cleanImgs;
-      }
+      updateData.images = cleanImgs;
     }
 
     if (body.variants !== undefined) {

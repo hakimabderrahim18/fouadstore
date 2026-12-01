@@ -27,6 +27,14 @@ export interface IOrderCustomer {
   note?: string;
 }
 
+export interface IOrderNoest {
+  tracking?: string;
+  status?: string;
+  validated?: boolean;
+  lastSyncAt?: Date;
+  error?: string;
+}
+
 export interface IOrderDocument extends mongoose.Document {
   orderNumber: string;
   customer: IOrderCustomer;
@@ -36,6 +44,7 @@ export interface IOrderDocument extends mongoose.Document {
   shippingFee: number;
   total: number;
   status: "en attente" | "confirmée" | "expédiée" | "livrée" | "annulée";
+  noest?: IOrderNoest;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -85,6 +94,13 @@ const OrderSchema = new Schema<IOrderDocument>(
       default: "en attente",
       required: true,
       index: true,
+    },
+    noest: {
+      tracking: { type: String },
+      status: { type: String },
+      validated: { type: Boolean, default: false },
+      lastSyncAt: { type: Date },
+      error: { type: String },
     },
   },
   {

@@ -95,13 +95,20 @@ export default async function AdminDashboardPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Link
             href="/admin/produits"
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md shadow-blue-500/20 transition-all active:scale-95"
           >
             <Plus className="w-4 h-4" />
             <span>Nouveau Produit</span>
+          </Link>
+
+          <Link
+            href="/admin/commandes"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-md transition-all active:scale-95"
+          >
+            <span>Commandes ({data.totalOrders})</span>
           </Link>
 
           <Link
