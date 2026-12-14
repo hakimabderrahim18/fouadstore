@@ -110,7 +110,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
               fill
               priority
               sizes="(max-width: 1024px) 100vw, 50vw"
-              className="object-cover object-center transition-all duration-300"
+              className="object-contain p-3 sm:p-5 object-center transition-all duration-300"
             />
 
             {/* Badges */}
@@ -147,7 +147,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
                     alt={`${displayName} thumbnail ${idx + 1}`}
                     fill
                     sizes="80px"
-                    className="object-cover"
+                    className="object-contain p-1 bg-white"
                   />
                 </button>
               ))}

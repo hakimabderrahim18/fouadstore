@@ -340,7 +340,7 @@ export default function ProductManagementClient({
         const img = new window.Image();
         img.onerror = () => reject(new Error("Image invalide"));
         img.onload = () => {
-          const maxDim = 900;
+          const maxDim = 1600;
           let { width, height } = img;
           if (width > maxDim || height > maxDim) {
             if (width > height) {
@@ -359,8 +359,10 @@ export default function ProductManagementClient({
             reject(new Error("Canvas non supporté"));
             return;
           }
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
           ctx.drawImage(img, 0, 0, width, height);
-          resolve(canvas.toDataURL("image/jpeg", 0.82));
+          resolve(canvas.toDataURL("image/jpeg", 0.92));
         };
         img.src = reader.result as string;
       };
