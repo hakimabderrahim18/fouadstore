@@ -3,6 +3,7 @@ import "./globals.css";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { CartProvider } from "@/context/CartContext";
 import PublicLayoutWrapper from "@/components/PublicLayoutWrapper";
+import MetaPixel from "@/components/MetaPixel";
 
 export const metadata: Metadata = {
   title: "Frères Zeboudj - محل الإخوة زبوج | Huiles & Accessoires Automobiles",
@@ -27,6 +28,7 @@ export default function RootLayout({
   return (
     <html lang="fr" dir="ltr">
       <body className="min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-blue-500 selection:text-white">
+        <MetaPixel initialPixelId={process.env.NEXT_PUBLIC_META_PIXEL_ID || ""} />
         <LanguageProvider>
           <CartProvider>
             <PublicLayoutWrapper>{children}</PublicLayoutWrapper>

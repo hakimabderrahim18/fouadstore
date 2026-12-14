@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -17,6 +17,7 @@ import {
 import { Product } from "@/lib/types";
 import { useCart } from "@/context/CartContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { trackViewContent, trackAddToCart } from "@/lib/meta-pixel";
 
 interface ProductDetailClientProps {
   product: Product;
@@ -51,9 +52,24 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
   const displayDescription =
     lang === "ar" && product.descriptionAr ? product.descriptionAr : product.description;
 
+  useEffect(() => {
+    trackViewContent({
+      id: product._id,
+      name: product.name,
+      price: currentPrice,
+      category: product.category,
+    });
+  }, [product._id, product.name, product.category, currentPrice]);
+
   const handleAddToCart = () => {
     if (isOutOfStock) return;
     addToCart(product, quantity, selectedSize, selectedColor);
+    trackAddToCart({
+      id: product._id,
+      name: product.name,
+      price: currentPrice,
+      quantity,
+    });
     setIsAdded(true);
     setTimeout(() => setIsAdded(false), 1500);
   };
@@ -61,6 +77,12 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
   const handleBuyNow = () => {
     if (isOutOfStock) return;
     addToCart(product, quantity, selectedSize, selectedColor);
+    trackAddToCart({
+      id: product._id,
+      name: product.name,
+      price: currentPrice,
+      quantity,
+    });
     router.push("/checkout");
   };
 

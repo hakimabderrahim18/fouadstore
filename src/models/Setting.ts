@@ -5,6 +5,7 @@ export interface ISettingDocument extends mongoose.Document {
   noestApiToken?: string;
   noestGuid?: string;
   noestAutoSend?: boolean;
+  metaPixelId?: string;
   updatedAt: Date;
 }
 
@@ -14,6 +15,7 @@ const SettingSchema = new Schema<ISettingDocument>(
     noestApiToken: { type: String, default: "" },
     noestGuid: { type: String, default: "RQH0BHZ6" },
     noestAutoSend: { type: Boolean, default: false },
+    metaPixelId: { type: String, default: "" },
   },
   {
     timestamps: true,

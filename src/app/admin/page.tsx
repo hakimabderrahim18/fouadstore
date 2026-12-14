@@ -14,6 +14,8 @@ import {
 import { connectToDatabase } from "@/lib/mongodb";
 import { ProductModel } from "@/models/Product";
 import { OrderModel } from "@/models/Order";
+import { SettingModel } from "@/models/Setting";
+import MetaPixelSettingsCard from "@/components/admin/MetaPixelSettingsCard";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +31,7 @@ async function getDashboardData() {
       recentProducts,
       categoriesCount,
       totalOrders,
+      storeSettings,
     ] = await Promise.all([
       ProductModel.countDocuments(),
       ProductModel.countDocuments({ stock: 0 }),
@@ -39,9 +42,14 @@ async function getDashboardData() {
       ProductModel.find().sort({ createdAt: -1 }).limit(6).lean(),
       ProductModel.distinct("category"),
       OrderModel.countDocuments(),
+      SettingModel.findOne({ key: "store_settings" }).lean(),
     ]);
 
     const totalStockUnits = stockAggregate[0]?.totalUnits || 0;
+    const metaPixelId =
+      (storeSettings?.metaPixelId && storeSettings.metaPixelId.trim()) ||
+      process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim() ||
+      "";
 
     return {
       totalProducts,
@@ -49,6 +57,7 @@ async function getDashboardData() {
       lowStockCount,
       totalStockUnits,
       totalOrders,
+      metaPixelId,
       categoriesCount: categoriesCount.length,
       recentProducts: recentProducts.map((p) => ({
         _id: p._id.toString(),
@@ -70,6 +79,7 @@ async function getDashboardData() {
       lowStockCount: 0,
       totalStockUnits: 0,
       totalOrders: 0,
+      metaPixelId: "",
       categoriesCount: 0,
       recentProducts: [],
     };
@@ -203,6 +213,9 @@ export default async function AdminDashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* Meta Pixel Configuration */}
+      <MetaPixelSettingsCard initialPixelId={data.metaPixelId} />
 
       {/* Recent Products Overview */}
       <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">

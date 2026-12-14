@@ -7,6 +7,7 @@ import { ShoppingCart, Check, Eye } from "lucide-react";
 import { Product } from "@/lib/types";
 import { useCart } from "@/context/CartContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { trackAddToCart } from "@/lib/meta-pixel";
 
 interface ProductCardProps {
   product: Product;
@@ -36,6 +37,12 @@ export default function ProductCard({ product }: ProductCardProps) {
     const defaultColor = product.variants?.colors?.[0]?.name;
 
     addToCart(product, 1, defaultSize, defaultColor);
+    trackAddToCart({
+      id: product._id,
+      name: product.name,
+      price: currentPrice,
+      quantity: 1,
+    });
     setIsAdded(true);
     setTimeout(() => setIsAdded(false), 1200);
   };

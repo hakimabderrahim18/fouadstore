@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -23,6 +23,7 @@ import { useCart } from "@/context/CartContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { ALGERIA_WILAYAS } from "@/lib/algeria-data";
 import { DeliveryMode } from "@/lib/types";
+import { trackInitiateCheckout, trackPurchase } from "@/lib/meta-pixel";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -73,6 +74,17 @@ export default function CheckoutPage() {
   }, [selectedWilaya, deliveryMode]);
 
   const grandTotal = subtotal + shippingFee;
+  const hasTrackedCheckoutRef = useRef(false);
+
+  useEffect(() => {
+    if (cart.length > 0 && !hasTrackedCheckoutRef.current) {
+      hasTrackedCheckoutRef.current = true;
+      trackInitiateCheckout(
+        cart.map((item) => ({ id: item.productId, quantity: item.quantity })),
+        grandTotal
+      );
+    }
+  }, [cart, grandTotal]);
 
   // Handle Wilaya change
   const handleWilayaChange = (code: string) => {
@@ -203,6 +215,12 @@ export default function CheckoutPage() {
       // Order created successfully!
       const orderNumber = data.order.orderNumber;
       const whatsappUrl = data.whatsappUrl;
+
+      trackPurchase({
+        orderNumber,
+        items: cart.map((item) => ({ productId: item.productId, quantity: item.quantity })),
+        total: grandTotal,
+      });
 
       // Clear the cart
       clearCart();
