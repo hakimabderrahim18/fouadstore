@@ -59,7 +59,7 @@ export default function ProductCard({ product }: ProductCardProps) {
           alt={displayName}
           fill
           sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-          className="object-contain p-2 object-center group-hover:scale-105 transition-transform duration-500 ease-out"
+          className="object-contain object-center group-hover:scale-105 transition-transform duration-500 ease-out"
           priority={false}
         />
 

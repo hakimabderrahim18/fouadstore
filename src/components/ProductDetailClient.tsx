@@ -103,14 +103,12 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
         {/* Left: Image Gallery */}
         <div className="flex flex-col gap-4">
           {/* Main Large Image */}
-          <div className="relative aspect-square w-full rounded-3xl overflow-hidden bg-white border border-slate-200 shadow-sm">
-            <Image
+          <div className="relative w-full rounded-3xl overflow-hidden bg-white border border-slate-200 shadow-sm flex items-center justify-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
               src={currentImage}
               alt={displayName}
-              fill
-              priority
-              sizes="(max-width: 1024px) 100vw, 50vw"
-              className="object-contain p-3 sm:p-5 object-center transition-all duration-300"
+              className="w-full h-auto max-h-[680px] object-contain transition-all duration-300"
             />
 
             {/* Badges */}
