@@ -113,7 +113,16 @@ export default function WhatsAppNotifySettingsCard({
           <code className="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-mono">
             I allow callmebot to send me messages
           </code>{" "}
-          au numéro <strong>+34 644 71 81 99</strong>.
+          au numéro actif CallMeBot (<strong>+34 644 26 33 77</strong> ou <strong>+34 644 91 96 80</strong> — vérifiez sur{" "}
+          <a
+            href="https://www.callmebot.com/blog/free-api-whatsapp-messages/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-blue-600 underline font-semibold"
+          >
+            callmebot.com
+          </a>{" "}
+          s&apos;il a changé).
         </p>
         <p>2. Copiez la clé <strong>apikey</strong> reçue en réponse et collez-la ci-dessous.</p>
       </div>
