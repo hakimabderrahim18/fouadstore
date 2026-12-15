@@ -17,7 +17,8 @@ import {
 import { Product } from "@/lib/types";
 import { useCart } from "@/context/CartContext";
 import { useLanguage } from "@/context/LanguageContext";
-import { trackViewContent, trackAddToCart } from "@/lib/meta-pixel";
+import { trackViewContent, trackAddToCart, trackInitiateCheckout } from "@/lib/meta-pixel";
+import { buildQuickBuyWhatsAppUrl } from "@/lib/whatsapp";
 
 interface ProductDetailClientProps {
   product: Product;
@@ -76,14 +77,29 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
 
   const handleBuyNow = () => {
     if (isOutOfStock) return;
-    addToCart(product, quantity, selectedSize, selectedColor);
     trackAddToCart({
       id: product._id,
       name: product.name,
       price: currentPrice,
       quantity,
     });
-    router.push("/checkout");
+    trackInitiateCheckout(
+      [{ id: product._id, quantity }],
+      currentPrice * quantity
+    );
+    const whatsappUrl = buildQuickBuyWhatsAppUrl(
+      {
+        productName: displayName,
+        price: currentPrice,
+        quantity,
+        selectedSize,
+        selectedColor,
+      },
+      lang
+    );
+    if (typeof window !== "undefined") {
+      window.location.href = whatsappUrl;
+    }
   };
 
   return (

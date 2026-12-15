@@ -97,43 +97,7 @@ export default function CheckoutPage() {
   };
 
   const validate = () => {
-    const errs: Record<string, string> = {};
-
-    if (!fullName.trim()) {
-      errs.fullName = t.requiredField;
-    }
-
-    const cleanPhone = phone.trim().replace(/[\s.-]/g, "");
-    if (!cleanPhone) {
-      errs.phone = t.requiredField;
-    } else if (cleanPhone.length < 8) {
-      errs.phone = t.invalidPhone;
-    }
-
-    setErrors(errs);
-
-    if (Object.keys(errs).length > 0) {
-      const missingList: string[] = [];
-      if (errs.fullName) missingList.push(lang === "ar" ? "الاسم الكامل" : "Nom et Prénom");
-      if (errs.phone) missingList.push(lang === "ar" ? "رقم الهاتف" : "Numéro de téléphone");
-
-      const msg =
-        lang === "ar"
-          ? `يرجى إدخال: ${missingList.join(" و ")}`
-          : `Veuillez renseigner : ${missingList.join(" et ")}`;
-
-      setFormErrorMessage(msg);
-
-      // Smooth scroll to first error field
-      const firstKey = Object.keys(errs)[0];
-      const el = document.getElementById(`field-${firstKey}`);
-      if (el) {
-        el.scrollIntoView({ behavior: "smooth", block: "center" });
-        el.focus();
-      }
-      return false;
-    }
-
+    setErrors({});
     setFormErrorMessage("");
     return true;
   };
@@ -179,8 +143,8 @@ export default function CheckoutPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           customer: {
-            fullName: fullName.trim(),
-            phone: phone.trim(),
+            fullName: fullName.trim() || (lang === "ar" ? "زبون واتساب" : "Client WhatsApp"),
+            phone: phone.trim() || (lang === "ar" ? "عبر واتساب" : "Via WhatsApp"),
             wilayaCode: selectedWilaya.code,
             wilayaName: lang === "ar" ? selectedWilaya.nameAr : selectedWilaya.name,
             commune: effectiveCommune,

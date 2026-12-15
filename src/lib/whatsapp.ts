@@ -116,3 +116,33 @@ export function buildWhatsAppUrl(order: Order, lang: "fr" | "ar" = "fr"): string
   const message = generateWhatsAppMessage(order, lang);
   return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
 }
+
+export function buildQuickBuyWhatsAppUrl(
+  params: {
+    productName: string;
+    price: number;
+    quantity: number;
+    selectedSize?: string;
+    selectedColor?: string;
+  },
+  lang: "fr" | "ar" = "fr"
+): string {
+  const phone = process.env.NEXT_PUBLIC_WHATSAPP_PHONE || "213555460770";
+  const cleanPhone = phone.replace(/[^0-9]/g, "");
+  const total = params.price * params.quantity;
+
+  let variantInfo = "";
+  if (params.selectedSize) {
+    variantInfo += lang === "ar" ? ` [المقاس: ${params.selectedSize}]` : ` [Taille: ${params.selectedSize}]`;
+  }
+  if (params.selectedColor) {
+    variantInfo += lang === "ar" ? ` [اللون: ${params.selectedColor}]` : ` [Couleur: ${params.selectedColor}]`;
+  }
+
+  const msg =
+    lang === "ar"
+      ? `🛒 *طلب شراء مباشر - محل الإخوة زبوج*\n━━━━━━━━━━━━━━━━━━━━\n🛍️ *المنتج:* ${params.productName}${variantInfo}\n🔢 *الكمية:* ${params.quantity}\n💵 *سعر الوحدة:* ${params.price.toLocaleString("fr-FR")} د.ج\n💰 *المجموع:* *${total.toLocaleString("fr-FR")} د.ج*\n━━━━━━━━━━━━━━━━━━━━\nأرغب في طلب هذا المنتج، يرجى التواصل معي لتأكيد التوصيل!`
+      : `🛒 *ACHAT DIRECT - Frères Zeboudj*\n━━━━━━━━━━━━━━━━━━━━\n🛍️ *Produit :* ${params.productName}${variantInfo}\n🔢 *Quantité :* ${params.quantity}\n💵 *Prix unitaire :* ${params.price.toLocaleString("fr-FR")} DA\n💰 *Total :* *${total.toLocaleString("fr-FR")} DA*\n━━━━━━━━━━━━━━━━━━━━\nJe souhaite commander ce produit directement !`;
+
+  return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`;
+}
