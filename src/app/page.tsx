@@ -7,25 +7,34 @@ import { Product } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
+let seedVerified = false;
+
 async function getInitialProducts() {
   try {
     await connectToDatabase();
-    const count = await ProductModel.countDocuments();
-    if (count === 0) {
-      await ProductModel.insertMany(initialProducts);
-    }
 
-    const userCount = await UserModel.countDocuments();
-    if (userCount === 0) {
-      await UserModel.create(initialAdminAccount);
+    if (!seedVerified) {
+      const [count, userCount] = await Promise.all([
+        ProductModel.countDocuments(),
+        UserModel.countDocuments(),
+      ]);
+      if (count === 0) {
+        await ProductModel.insertMany(initialProducts);
+      }
+      if (userCount === 0) {
+        await UserModel.create(initialAdminAccount);
+      }
+      seedVerified = true;
     }
 
     const limit = 12;
-    const total = await ProductModel.countDocuments();
-    const productsDoc = await ProductModel.find()
-      .sort({ createdAt: -1 })
-      .limit(limit)
-      .lean();
+    const [total, productsDoc] = await Promise.all([
+      ProductModel.countDocuments(),
+      ProductModel.find({}, { images: { $slice: 1 }, description: 0, descriptionAr: 0 })
+        .sort({ createdAt: -1 })
+        .limit(limit)
+        .lean(),
+    ]);
 
     // Serialize MongoDB objects
     const products: Product[] = productsDoc.map((p) => ({
@@ -33,8 +42,7 @@ async function getInitialProducts() {
       name: p.name,
       nameAr: p.nameAr,
       slug: p.slug,
-      description: p.description,
-      descriptionAr: p.descriptionAr,
+      description: "",
       price: p.price,
       promoPrice: p.promoPrice,
       images: p.images || [],

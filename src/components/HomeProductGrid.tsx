@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useTransition } from "react";
+import React, { useState, useEffect, useTransition, useRef } from "react";
 import { Search, X, Loader2, ArrowDown } from "lucide-react";
 import ProductCard from "./ProductCard";
 import { Product } from "@/lib/types";
@@ -42,7 +42,16 @@ export default function HomeProductGrid({
   }, [search]);
 
   // Fetch when search query changes
+  const isFirstRenderRef = useRef(true);
+
   useEffect(() => {
+    if (isFirstRenderRef.current) {
+      isFirstRenderRef.current = false;
+      if (!debouncedSearch) {
+        return;
+      }
+    }
+
     let active = true;
 
     async function fetchSearch() {
@@ -51,6 +60,7 @@ export default function HomeProductGrid({
         const queryParams = new URLSearchParams({
           page: "1",
           limit: "12",
+          summary: "1",
         });
         if (debouncedSearch) {
           queryParams.set("search", debouncedSearch);
@@ -90,6 +100,7 @@ export default function HomeProductGrid({
       const queryParams = new URLSearchParams({
         page: nextPage.toString(),
         limit: "12",
+        summary: "1",
       });
       if (debouncedSearch) {
         queryParams.set("search", debouncedSearch);

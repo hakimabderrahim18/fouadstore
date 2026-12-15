@@ -6,25 +6,31 @@ import { initialProducts, initialAdminAccount } from "@/lib/seed-data";
 
 export const dynamic = "force-dynamic";
 
+let seedVerified = false;
+
 export async function GET(request: NextRequest) {
   try {
     await connectToDatabase();
 
-    // Auto-seed if database has 0 products or 0 users
-    const count = await ProductModel.countDocuments();
-    if (count === 0) {
-      await ProductModel.insertMany(initialProducts);
-    }
-
-    const userCount = await UserModel.countDocuments();
-    if (userCount === 0) {
-      await UserModel.create(initialAdminAccount);
+    if (!seedVerified) {
+      const [count, userCount] = await Promise.all([
+        ProductModel.countDocuments(),
+        UserModel.countDocuments(),
+      ]);
+      if (count === 0) {
+        await ProductModel.insertMany(initialProducts);
+      }
+      if (userCount === 0) {
+        await UserModel.create(initialAdminAccount);
+      }
+      seedVerified = true;
     }
 
     const { searchParams } = new URL(request.url);
     const search = searchParams.get("search")?.trim() || "";
     const category = searchParams.get("category")?.trim() || "";
     const stockStatus = searchParams.get("stockStatus")?.trim() || ""; // all, out, low, in
+    const summary = searchParams.get("summary") === "1";
     const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
     const limit = Math.max(1, Math.min(200, parseInt(searchParams.get("limit") || "8", 10)));
     const skip = (page - 1) * limit;
@@ -55,12 +61,18 @@ export async function GET(request: NextRequest) {
       filter.stock = { $gt: 5 };
     }
 
-    const total = await ProductModel.countDocuments(filter);
-    const products = await ProductModel.find(filter)
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit)
-      .lean();
+    const projection = summary
+      ? { images: { $slice: 1 }, description: 0, descriptionAr: 0 }
+      : {};
+
+    const [total, products] = await Promise.all([
+      ProductModel.countDocuments(filter),
+      ProductModel.find(filter, projection)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+    ]);
 
     const totalPages = Math.ceil(total / limit);
     const hasMore = page < totalPages;
