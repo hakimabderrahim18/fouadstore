@@ -6,6 +6,8 @@ export interface ISettingDocument extends mongoose.Document {
   noestGuid?: string;
   noestAutoSend?: boolean;
   metaPixelId?: string;
+  whatsappNotifyPhone?: string;
+  callmebotApiKey?: string;
   updatedAt: Date;
 }
 
@@ -16,6 +18,8 @@ const SettingSchema = new Schema<ISettingDocument>(
     noestGuid: { type: String, default: "RQH0BHZ6" },
     noestAutoSend: { type: Boolean, default: false },
     metaPixelId: { type: String, default: "" },
+    whatsappNotifyPhone: { type: String, default: "213555460770" },
+    callmebotApiKey: { type: String, default: "" },
   },
   {
     timestamps: true,

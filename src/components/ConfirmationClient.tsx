@@ -1,12 +1,11 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
   CheckCircle2,
   Clock,
-  MessageCircle,
   Copy,
   Check,
   MapPin,
@@ -19,7 +18,6 @@ import {
 } from "lucide-react";
 import { Order } from "@/lib/types";
 import { useLanguage } from "@/context/LanguageContext";
-import { buildWhatsAppUrl } from "@/lib/whatsapp";
 
 interface ConfirmationClientProps {
   order: Order;
@@ -28,17 +26,6 @@ interface ConfirmationClientProps {
 export default function ConfirmationClient({ order }: ConfirmationClientProps) {
   const { lang, t } = useLanguage();
   const [copied, setCopied] = useState(false);
-
-  const whatsappUrl = buildWhatsAppUrl(order, lang);
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("auto") === "1" || params.get("whatsapp") === "1") {
-        window.location.href = whatsappUrl;
-      }
-    }
-  }, [whatsappUrl]);
 
   const handleCopyOrderNumber = () => {
     navigator.clipboard.writeText(order.orderNumber);
@@ -85,34 +72,6 @@ export default function ConfirmationClient({ order }: ConfirmationClientProps) {
             <span>{t.orderStatusPending}</span>
           </div>
         </div>
-      </div>
-
-      {/* Prominent WhatsApp Call-To-Action Box */}
-      <div className="bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-emerald-500/20 mb-8 flex flex-col sm:flex-row items-center justify-between gap-6">
-        <div className="space-y-2 text-center sm:text-left">
-          <div className="inline-flex items-center gap-2 bg-emerald-700/60 text-white text-xs font-bold px-3 py-1 rounded-full backdrop-blur-xs">
-            <MessageCircle className="w-4 h-4 fill-white" />
-            <span>WhatsApp</span>
-          </div>
-          <h2 className="text-xl sm:text-2xl font-black">
-            {lang === "ar"
-              ? "أرسل تفاصيل طلبك مباشرة عبر واتساب"
-              : "Envoyez votre commande sur WhatsApp"}
-          </h2>
-          <p className="text-emerald-100 text-xs sm:text-sm max-w-md">
-            {t.whatsappRedirectNotice}
-          </p>
-        </div>
-
-        <a
-          href={whatsappUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="w-full sm:w-auto px-6 py-4 rounded-2xl bg-white text-emerald-700 font-extrabold text-sm sm:text-base hover:bg-emerald-50 shadow-lg hover:shadow-xl transition-all active:scale-95 flex items-center justify-center gap-2 text-center flex-shrink-0"
-        >
-          <MessageCircle className="w-5 h-5 fill-current" />
-          <span>{t.whatsappButtonText}</span>
-        </a>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">

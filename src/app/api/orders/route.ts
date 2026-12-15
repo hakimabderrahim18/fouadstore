@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import { OrderModel } from "@/models/Order";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { sendServerWhatsAppOrder } from "@/lib/whatsapp-notify";
 import { getNoestCredentials, sendOrderToNoest } from "@/lib/noest";
 import { Order } from "@/lib/types";
 
@@ -159,6 +160,13 @@ export async function POST(request: NextRequest) {
       }
     } catch (noestErr) {
       console.error("Non-blocking NOEST auto-send error:", noestErr);
+    }
+
+    // Send WhatsApp order notification directly from server (without redirecting the client)
+    try {
+      await sendServerWhatsAppOrder(plainOrder, lang === "ar" ? "ar" : "fr");
+    } catch (waErr) {
+      console.error("Non-blocking WhatsApp notification error:", waErr);
     }
 
     const whatsappUrl = buildWhatsAppUrl(plainOrder, lang === "ar" ? "ar" : "fr");
