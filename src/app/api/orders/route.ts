@@ -3,6 +3,7 @@ import { connectToDatabase } from "@/lib/mongodb";
 import { OrderModel } from "@/models/Order";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { sendServerWhatsAppOrder } from "@/lib/whatsapp-notify";
+import { sendServerTelegramOrder } from "@/lib/telegram-notify";
 import { getNoestCredentials, sendOrderToNoest } from "@/lib/noest";
 import { Order } from "@/lib/types";
 
@@ -162,11 +163,14 @@ export async function POST(request: NextRequest) {
       console.error("Non-blocking NOEST auto-send error:", noestErr);
     }
 
-    // Send WhatsApp order notification directly from server (without redirecting the client)
+    // Send order notifications directly from server (Telegram & optional WhatsApp)
     try {
-      await sendServerWhatsAppOrder(plainOrder, lang === "ar" ? "ar" : "fr");
-    } catch (waErr) {
-      console.error("Non-blocking WhatsApp notification error:", waErr);
+      await Promise.allSettled([
+        sendServerTelegramOrder(plainOrder, lang === "ar" ? "ar" : "fr"),
+        sendServerWhatsAppOrder(plainOrder, lang === "ar" ? "ar" : "fr"),
+      ]);
+    } catch (notifyErr) {
+      console.error("Non-blocking notification error:", notifyErr);
     }
 
     const whatsappUrl = buildWhatsAppUrl(plainOrder, lang === "ar" ? "ar" : "fr");

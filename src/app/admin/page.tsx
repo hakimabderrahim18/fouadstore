@@ -16,7 +16,7 @@ import { ProductModel } from "@/models/Product";
 import { OrderModel } from "@/models/Order";
 import { SettingModel } from "@/models/Setting";
 import MetaPixelSettingsCard from "@/components/admin/MetaPixelSettingsCard";
-import WhatsAppNotifySettingsCard from "@/components/admin/WhatsAppNotifySettingsCard";
+import TelegramNotifySettingsCard from "@/components/admin/TelegramNotifySettingsCard";
 
 export const dynamic = "force-dynamic";
 
@@ -51,14 +51,14 @@ async function getDashboardData() {
       (storeSettings?.metaPixelId && storeSettings.metaPixelId.trim()) ||
       process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim() ||
       "";
-    const whatsappNotifyPhone =
-      (storeSettings?.whatsappNotifyPhone && storeSettings.whatsappNotifyPhone.trim()) ||
-      process.env.WHATSAPP_NOTIFY_PHONE?.trim() ||
-      "213555460770";
-    const hasWhatsappApiKey = Boolean(
-      (storeSettings?.callmebotApiKey && storeSettings.callmebotApiKey.trim()) ||
-        process.env.WHATSAPP_CALLMEBOT_APIKEY?.trim()
+    const hasTelegramToken = Boolean(
+      (storeSettings?.telegramBotToken && storeSettings.telegramBotToken.trim()) ||
+        process.env.TELEGRAM_BOT_TOKEN?.trim()
     );
+    const telegramChatId =
+      (storeSettings?.telegramChatId && storeSettings.telegramChatId.trim()) ||
+      process.env.TELEGRAM_CHAT_ID?.trim() ||
+      "";
 
     return {
       totalProducts,
@@ -67,8 +67,8 @@ async function getDashboardData() {
       totalStockUnits,
       totalOrders,
       metaPixelId,
-      whatsappNotifyPhone,
-      hasWhatsappApiKey,
+      hasTelegramToken,
+      telegramChatId,
       categoriesCount: categoriesCount.length,
       recentProducts: recentProducts.map((p) => ({
         _id: p._id.toString(),
@@ -91,8 +91,8 @@ async function getDashboardData() {
       totalStockUnits: 0,
       totalOrders: 0,
       metaPixelId: "",
-      whatsappNotifyPhone: "213555460770",
-      hasWhatsappApiKey: false,
+      hasTelegramToken: false,
+      telegramChatId: "",
       categoriesCount: 0,
       recentProducts: [],
     };
@@ -230,10 +230,10 @@ export default async function AdminDashboardPage() {
       {/* Meta Pixel Configuration */}
       <MetaPixelSettingsCard initialPixelId={data.metaPixelId} />
 
-      {/* Automatic WhatsApp Notification Configuration */}
-      <WhatsAppNotifySettingsCard
-        initialPhone={data.whatsappNotifyPhone}
-        initialHasKey={data.hasWhatsappApiKey}
+      {/* Automatic Telegram Bot Notification Configuration */}
+      <TelegramNotifySettingsCard
+        initialHasToken={data.hasTelegramToken}
+        initialChatId={data.telegramChatId}
       />
 
       {/* Recent Products Overview */}

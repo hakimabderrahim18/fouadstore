@@ -8,6 +8,8 @@ export interface ISettingDocument extends mongoose.Document {
   metaPixelId?: string;
   whatsappNotifyPhone?: string;
   callmebotApiKey?: string;
+  telegramBotToken?: string;
+  telegramChatId?: string;
   updatedAt: Date;
 }
 
@@ -20,6 +22,8 @@ const SettingSchema = new Schema<ISettingDocument>(
     metaPixelId: { type: String, default: "" },
     whatsappNotifyPhone: { type: String, default: "213555460770" },
     callmebotApiKey: { type: String, default: "" },
+    telegramBotToken: { type: String, default: "" },
+    telegramChatId: { type: String, default: "" },
   },
   {
     timestamps: true,
