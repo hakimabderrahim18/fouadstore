@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import { OrderModel } from "@/models/Order";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
-import { sendServerWhatsAppOrder } from "@/lib/whatsapp-notify";
 import { sendServerTelegramOrder } from "@/lib/telegram-notify";
 import { getNoestCredentials, sendOrderToNoest } from "@/lib/noest";
 import { Order } from "@/lib/types";
@@ -81,8 +80,9 @@ export async function POST(request: NextRequest) {
     }
 
     const orderNumber = generateOrderNumber();
+    const nowIso = new Date().toISOString();
 
-    const newOrder = await OrderModel.create({
+    const plainOrder: Order = {
       orderNumber,
       customer: {
         fullName: customer.fullName.trim(),
@@ -117,36 +117,16 @@ export async function POST(request: NextRequest) {
       shippingFee,
       total,
       status: "en attente",
-    });
-
-    const plainOrder: Order = {
-      _id: newOrder._id.toString(),
-      orderNumber: newOrder.orderNumber,
-      customer: newOrder.customer,
-      deliveryMode: newOrder.deliveryMode,
-      items: newOrder.items,
-      subtotal: newOrder.subtotal,
-      shippingFee: newOrder.shippingFee,
-      total: newOrder.total,
-      status: newOrder.status,
-      createdAt: newOrder.createdAt.toISOString(),
-      updatedAt: newOrder.updatedAt.toISOString(),
+      createdAt: nowIso,
+      updatedAt: nowIso,
     };
 
-    // Optional automatic push to NOEST Express if configured & enabled
+    // Optional automatic push to NOEST Express if configured & enabled (without saving order in DB)
     try {
       const noestCreds = await getNoestCredentials();
       if (noestCreds.autoSend && noestCreds.apiToken && noestCreds.guid) {
         const noestRes = await sendOrderToNoest(plainOrder, noestCreds);
         if (noestRes.success && noestRes.tracking) {
-          newOrder.noest = {
-            tracking: noestRes.tracking,
-            validated: noestRes.validated,
-            status: noestRes.status,
-            lastSyncAt: new Date(),
-          };
-          newOrder.status = "expédiée";
-          await newOrder.save();
           plainOrder.noest = {
             tracking: noestRes.tracking,
             validated: noestRes.validated,
@@ -154,23 +134,25 @@ export async function POST(request: NextRequest) {
             lastSyncAt: new Date().toISOString(),
           };
           plainOrder.status = "expédiée";
-        } else if (noestRes.error) {
-          newOrder.noest = { error: noestRes.error, lastSyncAt: new Date() };
-          await newOrder.save();
         }
       }
     } catch (noestErr) {
       console.error("Non-blocking NOEST auto-send error:", noestErr);
     }
 
-    // Send order notifications directly from server (Telegram & optional WhatsApp)
+    // Send order directly to Telegram (orders are not persisted in MongoDB)
+    let telegramSent = false;
     try {
-      await Promise.allSettled([
-        sendServerTelegramOrder(plainOrder, lang === "ar" ? "ar" : "fr"),
-        sendServerWhatsAppOrder(plainOrder, lang === "ar" ? "ar" : "fr"),
-      ]);
+      const tgRes = await sendServerTelegramOrder(
+        plainOrder,
+        lang === "ar" ? "ar" : "fr"
+      );
+      telegramSent = tgRes.sent;
+      if (!tgRes.sent && tgRes.error) {
+        console.warn("Telegram notification skipped/failed:", tgRes.error);
+      }
     } catch (notifyErr) {
-      console.error("Non-blocking notification error:", notifyErr);
+      console.error("Non-blocking Telegram notification error:", notifyErr);
     }
 
     const whatsappUrl = buildWhatsAppUrl(plainOrder, lang === "ar" ? "ar" : "fr");
@@ -178,6 +160,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       order: plainOrder,
+      telegramSent,
       whatsappUrl,
     });
   } catch (error) {

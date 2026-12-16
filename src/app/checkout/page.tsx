@@ -220,6 +220,18 @@ export default function CheckoutPage() {
         total: grandTotal,
       });
 
+      // Store order temporarily in sessionStorage for the confirmation receipt page
+      if (typeof window !== "undefined") {
+        try {
+          sessionStorage.setItem(
+            `fouadstore_order_${orderNumber}`,
+            JSON.stringify(data.order)
+          );
+        } catch {
+          // Ignore storage quota errors
+        }
+      }
+
       // Clear the cart and go straight to confirmation page (no client WhatsApp redirect)
       clearCart();
       router.push(`/confirmation/${orderNumber}`);

@@ -55,9 +55,5 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ConfirmationPage({ params }: Props) {
   const order = await getOrder(params.id);
 
-  if (!order) {
-    notFound();
-  }
-
-  return <ConfirmationClient order={order} />;
+  return <ConfirmationClient order={order} orderNumber={params.id} />;
 }

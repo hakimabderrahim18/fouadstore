@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -20,15 +20,35 @@ import { Order } from "@/lib/types";
 import { useLanguage } from "@/context/LanguageContext";
 
 interface ConfirmationClientProps {
-  order: Order;
+  order: Order | null;
+  orderNumber?: string;
 }
 
-export default function ConfirmationClient({ order }: ConfirmationClientProps) {
+export default function ConfirmationClient({
+  order: initialOrder,
+  orderNumber: fallbackOrderNumber,
+}: ConfirmationClientProps) {
   const { lang, t } = useLanguage();
   const [copied, setCopied] = useState(false);
+  const [order, setOrder] = useState<Order | null>(initialOrder);
+
+  useEffect(() => {
+    if (!order && fallbackOrderNumber && typeof window !== "undefined") {
+      try {
+        const raw = sessionStorage.getItem(`fouadstore_order_${fallbackOrderNumber}`);
+        if (raw) {
+          setOrder(JSON.parse(raw) as Order);
+        }
+      } catch {
+        // Ignore parse error
+      }
+    }
+  }, [order, fallbackOrderNumber]);
+
+  const displayOrderNumber = order?.orderNumber || fallbackOrderNumber || "";
 
   const handleCopyOrderNumber = () => {
-    navigator.clipboard.writeText(order.orderNumber);
+    navigator.clipboard.writeText(displayOrderNumber);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -54,7 +74,7 @@ export default function ConfirmationClient({ order }: ConfirmationClientProps) {
               {t.orderNumber} :
             </span>
             <span className="font-extrabold text-slate-900 text-base sm:text-lg">
-              #{order.orderNumber}
+              #{displayOrderNumber}
             </span>
             <button
               onClick={handleCopyOrderNumber}
@@ -74,7 +94,9 @@ export default function ConfirmationClient({ order }: ConfirmationClientProps) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+      {order && (
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
         {/* Customer & Delivery details */}
         <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
           <h3 className="font-bold text-base text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
@@ -220,6 +242,8 @@ export default function ConfirmationClient({ order }: ConfirmationClientProps) {
           ))}
         </div>
       </div>
+        </>
+      )}
 
       {/* Continue shopping button */}
       <div className="text-center">
