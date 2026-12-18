@@ -54,12 +54,17 @@ export async function POST(request: NextRequest) {
       message: "Authentification réussie.",
     });
 
-    // Set HTTP-only secure cookie for 30 days
+    const proto =
+      request.headers.get("x-forwarded-proto") ||
+      request.nextUrl.protocol.replace(":", "");
+    const isHttps = proto === "https";
+
+    // Set HTTP-only cookie (secure only when served over HTTPS)
     response.cookies.set({
       name: ADMIN_COOKIE_NAME,
       value: ADMIN_TOKEN_VALUE,
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: isHttps,
       sameSite: "lax",
       path: "/",
       maxAge: 60 * 60 * 24 * 30, // 30 days
