@@ -80,9 +80,8 @@ export async function POST(request: NextRequest) {
     }
 
     const orderNumber = generateOrderNumber();
-    const nowIso = new Date().toISOString();
 
-    const plainOrder: Order = {
+    const newOrder = await OrderModel.create({
       orderNumber,
       customer: {
         fullName: customer.fullName.trim(),
@@ -117,16 +116,36 @@ export async function POST(request: NextRequest) {
       shippingFee,
       total,
       status: "en attente",
-      createdAt: nowIso,
-      updatedAt: nowIso,
+    });
+
+    const plainOrder: Order = {
+      _id: newOrder._id.toString(),
+      orderNumber: newOrder.orderNumber,
+      customer: newOrder.customer,
+      deliveryMode: newOrder.deliveryMode,
+      items: newOrder.items,
+      subtotal: newOrder.subtotal,
+      shippingFee: newOrder.shippingFee,
+      total: newOrder.total,
+      status: newOrder.status,
+      createdAt: newOrder.createdAt.toISOString(),
+      updatedAt: newOrder.updatedAt.toISOString(),
     };
 
-    // Optional automatic push to NOEST Express if configured & enabled (without saving order in DB)
+    // Optional automatic push to NOEST Express if configured & enabled
     try {
       const noestCreds = await getNoestCredentials();
       if (noestCreds.autoSend && noestCreds.apiToken && noestCreds.guid) {
         const noestRes = await sendOrderToNoest(plainOrder, noestCreds);
         if (noestRes.success && noestRes.tracking) {
+          newOrder.noest = {
+            tracking: noestRes.tracking,
+            validated: noestRes.validated,
+            status: noestRes.status,
+            lastSyncAt: new Date(),
+          };
+          newOrder.status = "expédiée";
+          await newOrder.save();
           plainOrder.noest = {
             tracking: noestRes.tracking,
             validated: noestRes.validated,
@@ -134,13 +153,16 @@ export async function POST(request: NextRequest) {
             lastSyncAt: new Date().toISOString(),
           };
           plainOrder.status = "expédiée";
+        } else if (noestRes.error) {
+          newOrder.noest = { error: noestRes.error, lastSyncAt: new Date() };
+          await newOrder.save();
         }
       }
     } catch (noestErr) {
       console.error("Non-blocking NOEST auto-send error:", noestErr);
     }
 
-    // Send order directly to Telegram (orders are not persisted in MongoDB)
+    // Send order directly to Telegram
     let telegramSent = false;
     try {
       const tgRes = await sendServerTelegramOrder(

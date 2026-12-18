@@ -16,6 +16,11 @@ import {
   Settings,
   ChevronDown,
   ChevronUp,
+  Search,
+  Eye,
+  X,
+  FileText,
+  Building,
 } from "lucide-react";
 import { Order } from "@/lib/types";
 
@@ -45,6 +50,8 @@ export default function OrdersManagementClient({
 }: OrdersManagementClientProps) {
   const [orders, setOrders] = useState<Order[]>(initialOrders);
   const [statusFilter, setStatusFilter] = useState<string>("toutes");
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [toast, setToast] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   // NOEST Settings state
@@ -66,8 +73,27 @@ export default function OrdersManagementClient({
     setTimeout(() => setToast(null), 4500);
   };
 
-  const filteredOrders = orders.filter((o) =>
-    statusFilter === "toutes" ? true : o.status === statusFilter
+  const filteredOrders = orders.filter((o) => {
+    const matchesStatus = statusFilter === "toutes" ? true : o.status === statusFilter;
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return matchesStatus;
+    return (
+      matchesStatus &&
+      (o.orderNumber.toLowerCase().includes(q) ||
+        o.customer.fullName.toLowerCase().includes(q) ||
+        o.customer.phone.toLowerCase().includes(q) ||
+        o.customer.wilayaName.toLowerCase().includes(q) ||
+        o.customer.commune.toLowerCase().includes(q))
+    );
+  });
+
+  const statusCounts = orders.reduce<Record<string, number>>(
+    (acc, o) => {
+      acc.toutes = (acc.toutes || 0) + 1;
+      acc[o.status] = (acc[o.status] || 0) + 1;
+      return acc;
+    },
+    { toutes: 0 }
   );
 
   const handleSaveNoestSettings = async (e: React.FormEvent) => {
@@ -340,21 +366,43 @@ export default function OrdersManagementClient({
         </form>
       )}
 
-      {/* Filter Tabs */}
-      <div className="flex flex-wrap gap-2">
-        {["toutes", "en attente", "confirmée", "expédiée", "livrée", "annulée"].map((st) => (
-          <button
-            key={st}
-            onClick={() => setStatusFilter(st)}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold capitalize transition-all border ${
-              statusFilter === st
-                ? "bg-slate-900 text-white border-slate-900"
-                : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
-            }`}
-          >
-            {st}
-          </button>
-        ))}
+      {/* Search & Filter Tabs */}
+      <div className="space-y-3">
+        <div className="relative max-w-md">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Rechercher par N°, nom, téléphone, wilaya..."
+            className="w-full pl-9 pr-8 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:border-blue-600"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {["toutes", "en attente", "confirmée", "expédiée", "livrée", "annulée"].map((st) => (
+            <button
+              key={st}
+              onClick={() => setStatusFilter(st)}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold capitalize transition-all border ${
+                statusFilter === st
+                  ? "bg-slate-900 text-white border-slate-900"
+                  : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+              }`}
+            >
+              {st} ({statusCounts[st] || 0})
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Orders List */}
@@ -465,6 +513,15 @@ export default function OrdersManagementClient({
                     </select>
 
                     <button
+                      onClick={() => setSelectedOrder(order)}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-slate-700 bg-slate-100 hover:bg-slate-200 text-xs font-bold transition-colors"
+                      title="Voir les détails complets"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>Détails</span>
+                    </button>
+
+                    <button
                       onClick={() => handleDeleteOrder(orderId, order.orderNumber)}
                       disabled={deletingId === orderId}
                       className="p-2 rounded-xl text-rose-600 bg-rose-50 hover:bg-rose-100 transition-colors"
@@ -528,6 +585,127 @@ export default function OrdersManagementClient({
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Order Details Modal */}
+      {selectedOrder && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setSelectedOrder(null)}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 shadow-2xl space-y-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 pb-4 border-b border-slate-100">
+              <div>
+                <span className="font-mono font-extrabold text-sm bg-slate-100 px-3 py-1 rounded-lg text-slate-900">
+                  #{selectedOrder.orderNumber}
+                </span>
+                <p className="text-xs text-slate-400 mt-1.5">
+                  {selectedOrder.createdAt
+                    ? new Date(selectedOrder.createdAt).toLocaleString("fr-FR")
+                    : ""}
+                </p>
+              </div>
+              <button
+                onClick={() => setSelectedOrder(null)}
+                className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+              <div className="bg-slate-50 rounded-2xl p-4 space-y-1.5">
+                <p className="text-xs font-bold text-slate-500 uppercase">Client</p>
+                <p className="font-bold text-slate-900">{selectedOrder.customer.fullName}</p>
+                <p className="text-slate-700 font-mono text-xs">{selectedOrder.customer.phone}</p>
+                <p className="text-xs text-slate-600">
+                  {selectedOrder.customer.wilayaName} — {selectedOrder.customer.commune}
+                </p>
+                <p className="text-xs text-slate-600">{selectedOrder.customer.address}</p>
+                {selectedOrder.customer.note && (
+                  <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 mt-2 flex items-start gap-1.5">
+                    <FileText className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
+                    <span>{selectedOrder.customer.note}</span>
+                  </p>
+                )}
+              </div>
+
+              <div className="bg-slate-50 rounded-2xl p-4 space-y-1.5">
+                <p className="text-xs font-bold text-slate-500 uppercase">Livraison &amp; Totaux</p>
+                <p className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                  {selectedOrder.deliveryMode === "bureau" ? (
+                    <Building className="w-3.5 h-3.5 text-blue-600" />
+                  ) : (
+                    <Truck className="w-3.5 h-3.5 text-blue-600" />
+                  )}
+                  <span>
+                    {selectedOrder.deliveryMode === "bureau"
+                      ? "Stop Desk (NOEST Express)"
+                      : "À domicile (NOEST Express)"}
+                  </span>
+                </p>
+                {selectedOrder.customer.stopDeskAgency && (
+                  <p className="text-xs text-slate-600">
+                    Agence {selectedOrder.customer.stopDeskAgency.code} :{" "}
+                    {selectedOrder.customer.stopDeskAgency.name}
+                    <br />
+                    {selectedOrder.customer.stopDeskAgency.address}
+                  </p>
+                )}
+                <div className="pt-2 border-t border-slate-200 space-y-1 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Sous-total :</span>
+                    <span className="font-bold">{selectedOrder.subtotal.toLocaleString("fr-FR")} DA</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Livraison :</span>
+                    <span className="font-bold">{selectedOrder.shippingFee.toLocaleString("fr-FR")} DA</span>
+                  </div>
+                  <div className="flex justify-between text-sm pt-1 border-t border-slate-200">
+                    <span className="font-extrabold text-slate-900">Total :</span>
+                    <span className="font-black text-blue-600">
+                      {selectedOrder.total.toLocaleString("fr-FR")} DA
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-xs font-bold text-slate-500 uppercase">
+                Produits commandés ({selectedOrder.items.length})
+              </p>
+              <div className="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden">
+                {selectedOrder.items.map((item, idx) => (
+                  <div key={idx} className="p-3 flex items-center gap-3 bg-white">
+                    {item.image && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={item.image}
+                        alt={item.name}
+                        className="w-12 h-12 rounded-xl object-contain bg-slate-50 border border-slate-200 flex-shrink-0"
+                      />
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-bold text-slate-900 truncate">{item.name}</p>
+                      <p className="text-xs text-slate-500">
+                        {item.quantity} × {item.price.toLocaleString("fr-FR")} DA
+                        {item.selectedSize ? ` • Taille: ${item.selectedSize}` : ""}
+                        {item.selectedColor ? ` • Couleur: ${item.selectedColor}` : ""}
+                      </p>
+                    </div>
+                    <span className="font-extrabold text-sm text-slate-900">
+                      {item.itemTotal.toLocaleString("fr-FR")} DA
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </div>
