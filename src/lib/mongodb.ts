@@ -6,15 +6,13 @@ export const CLOUD_MONGODB_URI =
 export function getMongoUri(): string {
   const envUri = process.env.MONGODB_URI?.trim();
 
-  // If not set, or contains placeholder text, or points to localhost/127.0.0.1, always use the verified Atlas URI
+  // If not set or contains placeholder text, fall back to the verified Atlas URI
   if (
     !envUri ||
     envUri === "undefined" ||
     envUri === "null" ||
     envUri.includes("xxxxxxx") ||
-    envUri.includes("<password>") ||
-    envUri.includes("127.0.0.1") ||
-    envUri.includes("localhost")
+    envUri.includes("<password>")
   ) {
     return CLOUD_MONGODB_URI;
   }
