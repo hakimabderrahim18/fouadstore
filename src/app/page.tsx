@@ -36,22 +36,29 @@ async function getInitialProducts() {
         .lean(),
     ]);
 
-    // Serialize MongoDB objects
-    const products: Product[] = productsDoc.map((p) => ({
-      _id: p._id.toString(),
-      name: p.name,
-      nameAr: p.nameAr,
-      slug: p.slug,
-      description: "",
-      price: p.price,
-      promoPrice: p.promoPrice,
-      images: p.images || [],
-      stock: p.stock,
-      category: p.category,
-      variants: p.variants,
-      createdAt: p.createdAt?.toISOString(),
-      updatedAt: p.updatedAt?.toISOString(),
-    }));
+    // Serialize MongoDB objects and replace heavy base64 strings with cacheable image URLs
+    const products: Product[] = productsDoc.map((p) => {
+      const id = p._id.toString();
+      const v = p.updatedAt ? new Date(p.updatedAt).getTime() : 1;
+      const optimizedImages = (p.images || []).map((img: string, idx: number) =>
+        img.startsWith("data:") ? `/api/products/${id}/image/${idx}?v=${v}` : img
+      );
+      return {
+        _id: id,
+        name: p.name,
+        nameAr: p.nameAr,
+        slug: p.slug,
+        description: "",
+        price: p.price,
+        promoPrice: p.promoPrice,
+        images: optimizedImages,
+        stock: p.stock,
+        category: p.category,
+        variants: p.variants,
+        createdAt: p.createdAt?.toISOString(),
+        updatedAt: p.updatedAt?.toISOString(),
+      };
+    });
 
     const totalPages = Math.ceil(total / limit);
 

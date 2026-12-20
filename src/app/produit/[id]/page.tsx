@@ -27,8 +27,14 @@ async function getProduct(id: string): Promise<Product | null> {
 
     if (!productDoc) return null;
 
+    const idStr = productDoc._id.toString();
+    const v = productDoc.updatedAt ? new Date(productDoc.updatedAt).getTime() : 1;
+    const optimizedImages = (productDoc.images || []).map((img: string, idx: number) =>
+      img.startsWith("data:") ? `/api/products/${idStr}/image/${idx}?v=${v}` : img
+    );
+
     return {
-      _id: productDoc._id.toString(),
+      _id: idStr,
       name: productDoc.name,
       nameAr: productDoc.nameAr,
       slug: productDoc.slug,
@@ -36,7 +42,7 @@ async function getProduct(id: string): Promise<Product | null> {
       descriptionAr: productDoc.descriptionAr,
       price: productDoc.price,
       promoPrice: productDoc.promoPrice,
-      images: productDoc.images || [],
+      images: optimizedImages,
       stock: productDoc.stock,
       category: productDoc.category,
       variants: productDoc.variants,

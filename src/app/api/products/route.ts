@@ -74,12 +74,26 @@ export async function GET(request: NextRequest) {
         .lean(),
     ]);
 
+    const formattedProducts = summary
+      ? products.map((p) => {
+          const id = p._id.toString();
+          const v = p.updatedAt ? new Date(p.updatedAt).getTime() : 1;
+          return {
+            ...p,
+            _id: id,
+            images: (p.images || []).map((img: string, idx: number) =>
+              img.startsWith("data:") ? `/api/products/${id}/image/${idx}?v=${v}` : img
+            ),
+          };
+        })
+      : products;
+
     const totalPages = Math.ceil(total / limit);
     const hasMore = page < totalPages;
 
     return NextResponse.json({
       success: true,
-      products,
+      products: formattedProducts,
       pagination: {
         page,
         limit,

@@ -29,8 +29,8 @@ export default function RootLayout({
   return (
     <html lang="fr" dir="ltr">
       <body className="min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-blue-500 selection:text-white">
-        <MetaPixel initialPixelId={process.env.NEXT_PUBLIC_META_PIXEL_ID || ""} />
         <StoreSettingsProvider>
+          <MetaPixel initialPixelId={process.env.NEXT_PUBLIC_META_PIXEL_ID || ""} />
           <LanguageProvider>
             <CartProvider>
               <PublicLayoutWrapper>{children}</PublicLayoutWrapper>

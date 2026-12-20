@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import Script from "next/script";
 import { usePathname } from "next/navigation";
+import { useStoreSettings } from "@/context/StoreSettingsContext";
 
 interface MetaPixelProps {
   initialPixelId?: string;
@@ -10,28 +11,11 @@ interface MetaPixelProps {
 
 export default function MetaPixel({ initialPixelId = "" }: MetaPixelProps) {
   const pathname = usePathname();
-  const [pixelId, setPixelId] = useState<string>(initialPixelId);
+  const { metaPixelId } = useStoreSettings();
+  const pixelId = metaPixelId || initialPixelId;
   const initializedRef = useRef<string>("");
 
   const isAdminRoute = pathname?.startsWith("/admin");
-
-  useEffect(() => {
-    let active = true;
-    fetch("/api/settings")
-      .then((res) => res.json())
-      .then((data) => {
-        if (active && data?.metaPixelId) {
-          setPixelId(String(data.metaPixelId).trim());
-        }
-      })
-      .catch(() => {
-        // Silent fallback to initialPixelId
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
 
   // Track PageView on route changes (only on public storefront)
   useEffect(() => {
