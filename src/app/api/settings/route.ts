@@ -13,16 +13,19 @@ export async function GET() {
       (settings?.metaPixelId && settings.metaPixelId.trim()) ||
       process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim() ||
       "";
+    const orderMode = settings?.orderMode === "direct" ? "direct" : "panier";
 
     return NextResponse.json({
       success: true,
       metaPixelId,
+      orderMode,
     });
   } catch (error) {
     console.error("Error fetching public settings:", error);
     return NextResponse.json({
       success: true,
       metaPixelId: process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim() || "",
+      orderMode: "panier",
     });
   }
 }
@@ -36,26 +39,38 @@ export async function PUT(request: NextRequest) {
 
     await connectToDatabase();
     const body = await request.json();
-    const metaPixelId =
-      typeof body.metaPixelId === "string" ? body.metaPixelId.trim() : "";
+    const update: Record<string, unknown> = {};
+
+    if (typeof body.metaPixelId === "string") {
+      update.metaPixelId = body.metaPixelId.trim();
+    }
+    if (body.orderMode === "panier" || body.orderMode === "direct") {
+      update.orderMode = body.orderMode;
+    }
 
     const updated = await SettingModel.findOneAndUpdate(
       { key: "store_settings" },
-      { $set: { metaPixelId } },
+      { $set: update },
       { new: true, upsert: true }
     ).lean();
 
     return NextResponse.json({
       success: true,
       metaPixelId: updated?.metaPixelId || "",
-      message: metaPixelId
-        ? "Meta Pixel ID enregistré avec succès !"
-        : "Meta Pixel désactivé.",
+      orderMode: updated?.orderMode === "direct" ? "direct" : "panier",
+      message:
+        body.orderMode !== undefined
+          ? `Mode de commande activé : ${
+              updated?.orderMode === "direct" ? "Formulaire Direct" : "Panier"
+            }`
+          : updated?.metaPixelId
+          ? "Meta Pixel ID enregistré avec succès !"
+          : "Paramètres enregistrés.",
     });
   } catch (error) {
-    console.error("Error updating Meta Pixel settings:", error);
+    console.error("Error updating store settings:", error);
     return NextResponse.json(
-      { success: false, error: "Erreur lors de l'enregistrement du Meta Pixel." },
+      { success: false, error: "Erreur lors de l'enregistrement des paramètres." },
       { status: 500 }
     );
   }

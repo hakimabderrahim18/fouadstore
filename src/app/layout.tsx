@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { CartProvider } from "@/context/CartContext";
+import { StoreSettingsProvider } from "@/context/StoreSettingsContext";
 import PublicLayoutWrapper from "@/components/PublicLayoutWrapper";
 import MetaPixel from "@/components/MetaPixel";
 
@@ -29,11 +30,13 @@ export default function RootLayout({
     <html lang="fr" dir="ltr">
       <body className="min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-blue-500 selection:text-white">
         <MetaPixel initialPixelId={process.env.NEXT_PUBLIC_META_PIXEL_ID || ""} />
-        <LanguageProvider>
-          <CartProvider>
-            <PublicLayoutWrapper>{children}</PublicLayoutWrapper>
-          </CartProvider>
-        </LanguageProvider>
+        <StoreSettingsProvider>
+          <LanguageProvider>
+            <CartProvider>
+              <PublicLayoutWrapper>{children}</PublicLayoutWrapper>
+            </CartProvider>
+          </LanguageProvider>
+        </StoreSettingsProvider>
       </body>
     </html>
   );

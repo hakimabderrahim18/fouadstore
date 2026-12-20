@@ -3,10 +3,11 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ShoppingCart, Check, Eye } from "lucide-react";
+import { ShoppingCart, Check, Eye, Zap } from "lucide-react";
 import { Product } from "@/lib/types";
 import { useCart } from "@/context/CartContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { useStoreSettings } from "@/context/StoreSettingsContext";
 import { trackAddToCart } from "@/lib/meta-pixel";
 
 interface ProductCardProps {
@@ -16,6 +17,7 @@ interface ProductCardProps {
 export default function ProductCard({ product }: ProductCardProps) {
   const { addToCart } = useCart();
   const { lang, t } = useLanguage();
+  const { orderMode } = useStoreSettings();
   const [isAdded, setIsAdded] = useState(false);
 
   const isOutOfStock = product.stock <= 0;
@@ -117,32 +119,48 @@ export default function ProductCard({ product }: ProductCardProps) {
             )}
           </div>
 
-          {/* Add to cart button */}
-          <button
-            onClick={handleAddToCart}
-            disabled={isOutOfStock}
-            className={`w-full py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all duration-200 active:scale-95 ${
-              isOutOfStock
-                ? "bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200"
-                : isAdded
-                ? "bg-emerald-600 text-white shadow-sm"
-                : "bg-slate-900 hover:bg-blue-600 text-white shadow-sm hover:shadow"
-            }`}
-          >
-            {isOutOfStock ? (
-              <span>{t.outOfStock}</span>
-            ) : isAdded ? (
-              <>
-                <Check className="w-4 h-4 stroke-[2.5]" />
-                <span>{t.addedToCart}</span>
-              </>
+          {/* Action button: Direct order OR Add to cart depending on admin setting */}
+          {orderMode === "direct" ? (
+            isOutOfStock ? (
+              <span className="w-full py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200">
+                {t.outOfStock}
+              </span>
             ) : (
-              <>
-                <ShoppingCart className="w-4 h-4 stroke-[2]" />
-                <span>{t.addToCart}</span>
-              </>
-            )}
-          </button>
+              <Link
+                href={`/produit/${product._id}#direct-order-form`}
+                className="w-full py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white shadow-sm hover:shadow transition-all duration-200 active:scale-95"
+              >
+                <Zap className="w-4 h-4 fill-current" />
+                <span>{lang === "ar" ? "اطلب الآن" : "Commander"}</span>
+              </Link>
+            )
+          ) : (
+            <button
+              onClick={handleAddToCart}
+              disabled={isOutOfStock}
+              className={`w-full py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all duration-200 active:scale-95 ${
+                isOutOfStock
+                  ? "bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200"
+                  : isAdded
+                  ? "bg-emerald-600 text-white shadow-sm"
+                  : "bg-slate-900 hover:bg-blue-600 text-white shadow-sm hover:shadow"
+              }`}
+            >
+              {isOutOfStock ? (
+                <span>{t.outOfStock}</span>
+              ) : isAdded ? (
+                <>
+                  <Check className="w-4 h-4 stroke-[2.5]" />
+                  <span>{t.addedToCart}</span>
+                </>
+              ) : (
+                <>
+                  <ShoppingCart className="w-4 h-4 stroke-[2]" />
+                  <span>{t.addToCart}</span>
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
     </div>

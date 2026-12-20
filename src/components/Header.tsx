@@ -6,10 +6,12 @@ import Image from "next/image";
 import { ShoppingBag, Globe, Phone } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { useStoreSettings } from "@/context/StoreSettingsContext";
 
 export default function Header() {
   const { totalItems, openCartDrawer } = useCart();
   const { lang, toggleLang, t } = useLanguage();
+  const { orderMode } = useStoreSettings();
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
@@ -79,19 +81,21 @@ export default function Header() {
             <span>{lang === "fr" ? "العربية" : "FR"}</span>
           </button>
 
-          {/* Cart Icon with badge */}
-          <button
-            onClick={openCartDrawer}
-            className="relative p-2.5 rounded-full text-slate-800 hover:bg-slate-100 transition-all active:scale-90"
-            aria-label="Panier"
-          >
-            <ShoppingBag className="w-6 h-6 stroke-[1.8]" />
-            {totalItems > 0 && (
-              <span className="absolute -top-1 -right-1 bg-blue-600 text-white font-bold text-xs min-w-[20px] h-[20px] px-1 rounded-full flex items-center justify-center shadow-md animate-in fade-in zoom-in duration-200">
-                {totalItems > 99 ? "99+" : totalItems}
-              </span>
-            )}
-          </button>
+          {/* Cart Icon with badge (hidden in direct form mode) */}
+          {orderMode === "panier" && (
+            <button
+              onClick={openCartDrawer}
+              className="relative p-2.5 rounded-full text-slate-800 hover:bg-slate-100 transition-all active:scale-90"
+              aria-label="Panier"
+            >
+              <ShoppingBag className="w-6 h-6 stroke-[1.8]" />
+              {totalItems > 0 && (
+                <span className="absolute -top-1 -right-1 bg-blue-600 text-white font-bold text-xs min-w-[20px] h-[20px] px-1 rounded-full flex items-center justify-center shadow-md animate-in fade-in zoom-in duration-200">
+                  {totalItems > 99 ? "99+" : totalItems}
+                </span>
+              )}
+            </button>
+          )}
         </div>
       </div>
     </header>

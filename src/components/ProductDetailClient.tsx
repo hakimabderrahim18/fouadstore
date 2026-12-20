@@ -17,7 +17,9 @@ import {
 import { Product } from "@/lib/types";
 import { useCart } from "@/context/CartContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { useStoreSettings } from "@/context/StoreSettingsContext";
 import { trackViewContent, trackAddToCart } from "@/lib/meta-pixel";
+import DirectOrderForm from "./DirectOrderForm";
 
 interface ProductDetailClientProps {
   product: Product;
@@ -27,6 +29,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
   const router = useRouter();
   const { addToCart } = useCart();
   const { lang, t } = useLanguage();
+  const { orderMode } = useStoreSettings();
 
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [selectedSize, setSelectedSize] = useState<string | undefined>(
@@ -295,44 +298,60 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
             </div>
           )}
 
-          {/* Action Buttons */}
-          <div className="space-y-3 pt-2">
-            <button
-              onClick={handleAddToCart}
-              disabled={isOutOfStock}
-              className={`w-full py-4 px-6 rounded-2xl font-extrabold text-base flex items-center justify-center gap-2.5 shadow-md transition-all active:scale-[0.98] ${
-                isOutOfStock
-                  ? "bg-slate-200 text-slate-400 cursor-not-allowed"
-                  : isAdded
-                  ? "bg-emerald-600 text-white"
-                  : "bg-slate-900 hover:bg-slate-800 text-white shadow-slate-900/10"
-              }`}
-            >
-              {isOutOfStock ? (
-                <span>{t.outOfStock}</span>
-              ) : isAdded ? (
-                <>
-                  <Check className="w-5 h-5 stroke-[2.5]" />
-                  <span>{t.addedToCart}</span>
-                </>
-              ) : (
-                <>
-                  <ShoppingCart className="w-5 h-5" />
-                  <span>{t.addToCart}</span>
-                </>
-              )}
-            </button>
-
-            {!isOutOfStock && (
+          {/* Action Buttons OR Direct Order Form depending on admin orderMode */}
+          {orderMode === "direct" ? (
+            !isOutOfStock ? (
+              <DirectOrderForm
+                product={product}
+                quantity={quantity}
+                selectedSize={selectedSize}
+                selectedColor={selectedColor}
+                unitPrice={currentPrice}
+              />
+            ) : (
+              <div className="w-full py-4 px-6 rounded-2xl font-extrabold text-base bg-slate-200 text-slate-500 text-center">
+                {t.outOfStock}
+              </div>
+            )
+          ) : (
+            <div className="space-y-3 pt-2">
               <button
-                onClick={handleBuyNow}
-                className="w-full py-4 px-6 rounded-2xl font-extrabold text-base bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center gap-2.5 shadow-lg shadow-blue-500/25 transition-all active:scale-[0.98]"
+                onClick={handleAddToCart}
+                disabled={isOutOfStock}
+                className={`w-full py-4 px-6 rounded-2xl font-extrabold text-base flex items-center justify-center gap-2.5 shadow-md transition-all active:scale-[0.98] ${
+                  isOutOfStock
+                    ? "bg-slate-200 text-slate-400 cursor-not-allowed"
+                    : isAdded
+                    ? "bg-emerald-600 text-white"
+                    : "bg-slate-900 hover:bg-slate-800 text-white shadow-slate-900/10"
+                }`}
               >
-                <Zap className="w-5 h-5 fill-current" />
-                <span>{t.buyNow}</span>
+                {isOutOfStock ? (
+                  <span>{t.outOfStock}</span>
+                ) : isAdded ? (
+                  <>
+                    <Check className="w-5 h-5 stroke-[2.5]" />
+                    <span>{t.addedToCart}</span>
+                  </>
+                ) : (
+                  <>
+                    <ShoppingCart className="w-5 h-5" />
+                    <span>{t.addToCart}</span>
+                  </>
+                )}
               </button>
-            )}
-          </div>
+
+              {!isOutOfStock && (
+                <button
+                  onClick={handleBuyNow}
+                  className="w-full py-4 px-6 rounded-2xl font-extrabold text-base bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center gap-2.5 shadow-lg shadow-blue-500/25 transition-all active:scale-[0.98]"
+                >
+                  <Zap className="w-5 h-5 fill-current" />
+                  <span>{t.buyNow}</span>
+                </button>
+              )}
+            </div>
+          )}
 
           {/* Reassurance Features */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-slate-100 text-xs text-slate-600">

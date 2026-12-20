@@ -10,6 +10,7 @@ export interface ISettingDocument extends mongoose.Document {
   callmebotApiKey?: string;
   telegramBotToken?: string;
   telegramChatId?: string;
+  orderMode?: "panier" | "direct";
   updatedAt: Date;
 }
 
@@ -24,6 +25,7 @@ const SettingSchema = new Schema<ISettingDocument>(
     callmebotApiKey: { type: String, default: "" },
     telegramBotToken: { type: String, default: "" },
     telegramChatId: { type: String, default: "" },
+    orderMode: { type: String, enum: ["panier", "direct"], default: "panier" },
   },
   {
     timestamps: true,

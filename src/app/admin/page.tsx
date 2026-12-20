@@ -17,6 +17,7 @@ import { OrderModel } from "@/models/Order";
 import { SettingModel } from "@/models/Setting";
 import MetaPixelSettingsCard from "@/components/admin/MetaPixelSettingsCard";
 import TelegramNotifySettingsCard from "@/components/admin/TelegramNotifySettingsCard";
+import OrderModeSettingsCard from "@/components/admin/OrderModeSettingsCard";
 
 export const dynamic = "force-dynamic";
 
@@ -59,6 +60,8 @@ async function getDashboardData() {
       (storeSettings?.telegramChatId && storeSettings.telegramChatId.trim()) ||
       process.env.TELEGRAM_CHAT_ID?.trim() ||
       "";
+    const orderMode: "panier" | "direct" =
+      storeSettings?.orderMode === "direct" ? "direct" : "panier";
 
     return {
       totalProducts,
@@ -69,6 +72,7 @@ async function getDashboardData() {
       metaPixelId,
       hasTelegramToken,
       telegramChatId,
+      orderMode,
       categoriesCount: categoriesCount.length,
       recentProducts: recentProducts.map((p) => ({
         _id: p._id.toString(),
@@ -93,6 +97,7 @@ async function getDashboardData() {
       metaPixelId: "",
       hasTelegramToken: false,
       telegramChatId: "",
+      orderMode: "panier" as const,
       categoriesCount: 0,
       recentProducts: [],
     };
@@ -226,6 +231,9 @@ export default async function AdminDashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* Storefront Order Mode (Panier vs Direct Form) */}
+      <OrderModeSettingsCard initialOrderMode={data.orderMode} />
 
       {/* Meta Pixel Configuration */}
       <MetaPixelSettingsCard initialPixelId={data.metaPixelId} />
