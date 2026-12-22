@@ -59,16 +59,25 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const product = await getProduct(params.id);
   if (!product) {
     return {
-      title: "Produit non trouvé | FOUADstore",
+      title: "Produit non trouvé | Frères Zeboudj",
     };
   }
+  const hasPromo = Boolean(product.promoPrice && product.promoPrice < product.price);
+  const effectivePrice = hasPromo ? product.promoPrice! : product.price;
+  const cleanDesc = product.description.slice(0, 160);
+
   return {
-    title: `${product.name} | FOUADstore`,
-    description: product.description.slice(0, 160),
+    title: `${product.name} - ${effectivePrice} DA | Frères Zeboudj`,
+    description: cleanDesc,
     openGraph: {
-      title: `${product.name} - ${product.price} DA | FOUADstore`,
-      description: product.description.slice(0, 160),
+      type: "website",
+      title: `${product.name} - ${effectivePrice} DA | Frères Zeboudj`,
+      description: cleanDesc,
       images: product.images?.[0] ? [{ url: product.images[0] }] : [],
+    },
+    other: {
+      "product:price:amount": String(effectivePrice),
+      "product:price:currency": "DZD",
     },
   };
 }
